@@ -132,7 +132,7 @@ button[aria-pressed="false"]{background:var(--paper);color:rgba(40,14,66,.6)}
         <div class="meter"><i id="joyFill"></i></div>
       </div>
       <div class="cell">
-        <div class="row"><span class="label">Wants</span><strong id="want">Helmet rubs</strong></div>
+        <div class="row"><span class="label">Wants</span><strong id="want">Head rubs</strong></div>
         <div class="meter"><i id="wantFill"></i></div>
       </div>
       <div class="cell">
@@ -177,7 +177,7 @@ for(const name in ANIM){
 
 /* ---------- game state ---------- */
 const STORE = 'pet-the-dragon-v1';
-const ZONES = {h:'Helmet rubs', a:'Armour scratches', f:'Fluff pats', s:'Spike tickles'};
+const ZONES = {h:'Head rubs', a:'Back scratches', f:'Fluff pats', s:'Spike tickles'};
 const TITLES = [[0,'Wary stranger'],[2,'Curious'],[5,'Friendly'],[9,'Buddy'],[14,'Best friend'],[20,'Hoard-mate']];
 const CRAVE = 900;
 const state = {joy:36, bond:0, pets:0, sound:true, craving:'h', cravingFill:0, asleep:false};
