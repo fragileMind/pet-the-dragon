@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet the Dragon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one full-bleed stage. The dragon stands on a hill in front of a flat sun, drawn in the animation's own
+     ink line; the title and a single sticker card sit in the top corners, controls rest on the hill.
+     Single theme by choice: the colours are the dragon's. */
+  --paper:#fbfaf5;
+  --ink:#280e42;
+  --sun:#ffe14d;
+  --pink:#df5f97;
+  --plum:#9a80b8;
+  --teal:#62dcc3;
+  --font-display:"Bagel Fat One","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-weight:500;font-size:15px;line-height:1.35;
+  overflow:hidden;
+}
+.stage{position:relative;height:100%;min-height:440px}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:default}
+#view:focus-visible{outline:3px dashed var(--ink);outline-offset:-8px}
+.hud{
+  position:absolute;inset:0;pointer-events:none;
+  display:grid;gap:12px;padding:20px;
+  grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;
+  grid-template-areas:"title card" ". ." "help actions";
+}
+.title{grid-area:title;max-width:22rem}
+h1{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(40px,6.4vw,78px);line-height:.88;letter-spacing:.005em;margin:0;text-wrap:balance;
+}
+h1 em{font-style:normal;color:var(--pink);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+.card{
+  grid-area:card;align-self:start;width:min(264px,72vw);
+  background:#fff;border:3px solid var(--ink);border-radius:18px 18px 18px 4px;box-shadow:5px 5px 0 var(--ink);
+  padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px;
+}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.62}
+.row strong{font-family:var(--font-display);font-weight:400;font-size:19px;line-height:1.1;text-align:right}
+.meter{height:14px;border:3px solid var(--ink);border-radius:99px;background:var(--paper);overflow:hidden;margin-bottom:6px}
+.meter i{display:block;height:100%;width:0;border-right:3px solid var(--ink);margin-left:-3px;transition:width .18s linear}
+#joyFill{background:var(--pink)}
+#wantFill{background:var(--teal)}
+#bondFill{background:var(--plum)}
+.count{font-size:13px;font-variant-numeric:tabular-nums;opacity:.75;margin:0}
+.help{grid-area:help;align-self:end;margin:0;max-width:24rem;font-size:14px;font-weight:700}
+.actions{grid-area:actions;align-self:end;display:flex;gap:10px;pointer-events:auto}
+button{
+  font:700 14px/1 var(--font-body);color:var(--ink);
+  background:#fff;border:3px solid var(--ink);border-radius:99px;padding:10px 16px;cursor:pointer;
+  box-shadow:3px 3px 0 var(--ink);transition:transform .08s, box-shadow .08s;
+}
+button:hover{background:var(--sun)}
+button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+button:focus-visible{outline:3px dashed var(--pink);outline-offset:3px}
+button[aria-pressed="false"]{background:var(--paper);color:rgba(40,14,66,.6)}
+
+.fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;background:center/contain no-repeat;
+  animation:rise 1s cubic-bezier(.2,.7,.3,1) forwards}
+.fx.heart{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C5 20 3 14 3 10a6.5 6.5 0 0 1 13-1.5A6.5 6.5 0 0 1 29 10c0 4-2 10-13 18z' fill='%23df5f97' stroke='%23280e42' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.fx.spark{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l3.4 10.6L30 16l-10.6 3.4L16 30l-3.4-10.6L2 16l10.6-3.4z' fill='%2362dcc3' stroke='%23280e42' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.fx.zed{background:none;font:400 26px/1 var(--font-display);color:var(--plum);-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;animation-duration:2.2s}
+@keyframes rise{
+  0%{transform:translate(0,0) scale(.3) rotate(0);opacity:0}
+  18%{opacity:1;transform:translate(calc(var(--dx)*.2),-14px) scale(1.1) rotate(var(--rot))}
+  100%{transform:translate(var(--dx),var(--dy)) scale(.8) rotate(var(--rot));opacity:0}
+}
+.toast{
+  position:absolute;left:50%;top:19%;transform:translate(-50%,0) scale(.6);
+  font-family:var(--font-display);font-size:clamp(30px,5vw,54px);line-height:1;white-space:nowrap;
+  color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;opacity:0;pointer-events:none;
+}
+.toast.show{animation:pop 1.7s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes pop{
+  0%{opacity:0;transform:translate(-50%,10px) scale(.6) rotate(-4deg)}
+  14%{opacity:1;transform:translate(-50%,0) scale(1) rotate(-3deg)}
+  78%{opacity:1;transform:translate(-50%,0) scale(1) rotate(-3deg)}
+  100%{opacity:0;transform:translate(-50%,-14px) scale(.96) rotate(-3deg)}
+}
+.note{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+.note p{max-width:26rem;margin:0}
+
+@media (max-width:640px){
+  .hud{padding:16px;grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto auto;
+    grid-template-areas:"title" "card" "." "help" "actions"}
+  .card{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px;padding:10px 12px 8px;border-radius:14px 14px 14px 4px}
+  .card .row{flex-direction:column;align-items:flex-start;gap:0}
+  .card .row strong{font-size:15px;text-align:left}
+  .card .cell{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0}
+  .meter{height:12px;margin-bottom:0}
+  .count{grid-column:1/-1}
+  h1 br{display:none}
+  h1{font-size:40px}
+  .help{font-size:13px}
+}
+@media (min-width:641px){.card .cell{display:contents}}
+@media (prefers-reduced-motion:reduce){
+  .fx{animation-duration:.6s}
+  .meter i{transition:none}
+  button{transition:none}
+}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <canvas id="view" tabindex="0" aria-label="An animated dragon standing on a hill. Drag across it to pet it, or press Space to give it a rub."></canvas>
+  <div class="fx-layer" id="fx" aria-hidden="true"></div>
+  <div class="hud">
+    <header class="title">
+      <h1>Pet the<br> <em>dragon</em></h1>
+    </header>
+    <section class="card" aria-label="Dragon status">
+      <div class="cell">
+        <div class="row"><span class="label">Mood</span><strong id="mood">Content</strong></div>
+        <div class="meter"><i id="joyFill"></i></div>
+      </div>
+      <div class="cell">
+        <div class="row"><span class="label">Wants</span><strong id="want">Helmet rubs</strong></div>
+        <div class="meter"><i id="wantFill"></i></div>
+      </div>
+      <div class="cell">
+        <div class="row"><span class="label">Bond</span><strong id="bond">Wary stranger</strong></div>
+        <div class="meter"><i id="bondFill"></i></div>
+      </div>
+      <p class="count" id="count">0 pets so far</p>
+    </section>
+    <p class="help">Drag across the dragon to pet it. Tap it for a boop.</p>
+    <div class="actions">
+      <button type="button" id="sound" aria-pressed="true">Purring on</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const stage = $('stage'), canvas = $('view'), fxLayer = $('fx');
+const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- sprites: 36 hand-animated poses, each 860 x 610 with the feet line at the bottom centre ---------- */
+const FW = 860, FH = 610, CELL = 20, GW = 43;
+const ANIM = {idle:{n:6,fps:10}, pet:{n:7,fps:10}, play:{n:10,fps:12.5}, shake:{n:5,fps:12.5}, spin:{n:8,fps:10}};
+/* touch maps, one per pose, run-length coded on a 20px grid: h helmet, s spikes and tail tuft, a armour, f fluff */
+const ZMAP = {"idle":[".153h2.40h4.39h6.35h9.34h10.32h11.32h6fh4.21a2s3.6h6fh5.21as6.3h11.24as6.h3fh7.26s6h3f2h6.27s6h2f2h3fh2.28a2s3h2f2h3fs.27a6h3f3h2fh.28a7hf6.28a9f6.28a6faf6a.28a5f2af6a.28a8f6a.28a7f8.28a3f2af8a.28a4f11.28a5f5af3.29f2a3f9.29af4af8.30f4.f8.30f4.f8.30af3.af6a.15",".197h2.41h3.38h6.h.34h9.34h10.32h11.21as4.6h6fh4.23as4.4h6fh4.24as4.3h11.26s5.h3fh7.27s5h3fh4fh2.27a2s3.h2f2h3fh.26fa4s2ahsfh4fh.25f3a6hf3h2fs.26f2a8f6.27a6f2af7.28a5f2af7.28a7f7a.28a6f7a2.28a5f8a2.28a3f10a2.28a4f9a.29a6f8.29afa2.af7a.30f4.af6.31f4.3af4.31f4.4af3.16",".154h.41h3.40h4.37h8.34h10.33h10.32h12.20a2s3.6h6fh5.22s6.3h12.24as5.h3fh8.25s6.h2f2h4fh.27s6h2f2h6.28a2s3h2f2h3fh2.23s3a8hf2h3fs.24f5a6hf3hf2h.24af3a8f6.26af2a4f2af7.28a5f2af6a.28a8f6a.28a7f7a.28a3fa2f8a.28a3f11.29a5f9.29fa5f8.29afaf2.f8.29af4.f3af4.30f4.af2af4.30f4.a3.f4.15",".153h2.40h4.38h7.35h9.34h10.32h11.32h6fh4.21a2s3.6h6fh5.21as6.3h11.24as6.h3fh7.26s6h3f2h6.27as5h2f2h3fh2.19s3.6a2s3hsf2h3fs.20s4.3a6h3f3h2fh.20as2f6a6hf6.24af4a8f6.26af2a5faf6a.28a5f2af6a.28a8f6a.28a7f8.28a3f2af9.28a4f11.28a5f5af3.29afa3f9.29af4af8.30f4.f8.30af3.f8.30f4.af3af3.15",".238h2.40h5.37h8.34h10.33h10.33h11.31h6fh5.24s3.4h12.21a2s7.h12.25s7h3fh4fh.28s5h3f2h3fh.17s5.6fa2s3h2f2h3fs.17s5f6a5h2sf2h3fh.18s3f7a5h3f3hf2.19a6f3a9f6.28a6fa2f5a.28a6faf6a.28a8f8.27a8f8.27fa2f2a2f9.27f2a3f11.27af3.f5a.f4.28f9.2f3a.28f4af4.2f2a.29f2a.2f4.2a3.30a.3f4.19",".195h2.41h4.37h8.35h9.33h10.33h11.32h11.21as5.4h7fh4.22as7.h12.24as6.h3fh4fh2.26s6h3f2h3fh.28fs5h2f2h3fh.24sf4afsah2sf2h3fs.22as2f3a5h3f3hf2.24s3.a6hahf6.25a.2a8f6a.28a6faf6a.28a8f6a.28a8f6a.28a7f8.28a3f2af10.27fa4f10.28f2a2.f5.f4.28af3.af4.f3a.29f4af4.f3a.29f4.f4.f3.30a2f2.af3.a3.15"],"pet":[".322h6f.35h9.25a.7h11.24as4.3h3f4h4.26as4.h5f7.27s4h5f6s.28s4h3f6h.29afs5f5s2.29a7f5a2.29a7f5.28f3a7f5.26f4a6faf5.24f6a6f2af4a.21s2a3f2a7fa2f4a.21s3.4a9f5a.21s3.4a9f5a.22a.5a3fa4f7.29a3f10.30a5f8.30fa2f.f8.30af11a.31f11.32f3.f7.32f3.f7.16",".282h2.38h8.34h10.33h3f2h5.23a2s3.4h4f3h5.24as4.2h5f7.26s5h5f6s2.27s6hf6h2.28afasas2f5s2.29a7f5as.15s3.11a7f5.17s4.8fa8f5.18s2af9a6fa2f4.19a.af8a6f2af4a.21a2f5a7fa2f4a.23a2f3a9f5a.27a10f5a.28a3fa4f6a.29a3f10a.29a5f8.30a2f2.f8.30f12a.30af11a.31f3.f7.32f3.f7.16",".281h5.36h7f.34h10.33h3f3h5.23as2.5h4f4h4.23a2s4.3h5f5h.26as4.h4f6sa.26as4.s2f7s.28afs3asf5s2.29a7f5a2.29a7f5.30a8f5.18s4.6f2a6fa2f5.17as2f9a6f2af5.18asa2f6a7fa2f4a.22a2f4a9f5a.26a11f5a.28a3fa4f7.29a3f10a.29a3faf8.30faf2af8.30f12a.30af3af7a.30af3.f7.32f3.f7.16",".323h3fh.36h8.26a2s.5h10.26as3.2h4f2h4fh.27s4h3f9.28s3h5f6s2.28ash5f7.29afsh4f5s.30a4s2f6s2.29a5sf6.31a6f6.29sa6faf5.28s2a6faf6.27s2a6faf5a.28a9f5a.28a8f6a.29a7f7.29a3f10.31a4f8.31fafa2f6a.31f3.f8.31f3.f7.32f3.f7.32f11.16",".281f.39h7.34h10.26a.6h9f.26as4.2h3f2h3f3.27as4h2f9.29s3h4f6s2.29as2h2f7.31afs2h2f5s.31a6f5.33a5f5.32a6f6.30a5f2af5.30a5f2af5.30a5fa2f5a.28a9f4a2.29a7f5a.30a7f6.30a4f9.31a4f8.31fafaf7a.31f4af6.32f11.32f11.32f11.16",".278h2f2h.36h8.35h9.33h9f2.25a2s3.2h2f3h3f3.27as4h3f7s2.28as3h3f6a.30a2sh3f5sh.31afs3f6.31a7f5.32a6f5.32a6f5.31a5fa2f5.30a5f2af4a.30a5fa2f4a.30a7f5a.30a7f5a.30a6f7.31a3f8a.31a4f7a.31fafaf7.32f11.32f4af6.32f11.32f3af7.16",".323h3fh.36h8.26s3.5h10.26s4.2h4f2h6.27s4h3f9.28s3h5f6s2.28s2h5f6a.29afsh3f6s.30a4s2f6sa.29a6f6.30a7f6.29fa6faf5.29fa6faf5a.27f2a6faf5a.28a9f5a.28a8f6a.29a7f6a.29a3f10.31a4f7a.31fafa2f6a.31f3.f7a.31f3.f7.32f3.f7.32f3af7.16"],"play":[".447s2.6h2.34s2.2s.h4.4a.28s2.2h.h6.2a.29s2h9.s2.29s2h9s2.30h11s2.30ah11.30a2h6fh4.30a2h11.29a3h11.27a5fhf2h7.26a5hasf2h7.25a8sf2h3fh3.17s4.4a7f5hf4h.16s5f5a4f12.17as4f5a4f12.18s4.2a6f4a2fa3f3.27f7a.3f4a.26f8.4af4.25af8.4f5a.24a5f4.4f4a.13",".324h.41h3.33s2.3h.h4.4h.28s2.2h8.sh.28as2h10s.30s2h10s.31sh11.31h12.31h6fh5.31h12.31h12.30a2h3fh6.30a3fshfh3fh2.29a4hsf3h2fhah.27a6f4hf3ah.27a5f10a.27a5f10a.22s4.a3f12a.21s5f2a2f12a.22s4f2af5a2.2af4.22as2a.f7.4af3a.26f8.4f5.25af8.4f5a.24a5f4.4f5.13",".278h3.40h4.36h9.h.29s2.h9s2.29s3h10s.30s2h10s.30sh12.31h12.31h12.31h12.32h3fh6.32h3f2h3fh2.32a2sf2h3fhah.30a4f3hf3ah.30a4f7a2.29a5f8a2.28a4f9a2.28a3f11a.28a3f11a.29a2f3af8.28f10af4.28f7a2.2f5.26f7.5f5.26f8.4f6.24a5f4.4f4a.13",".362h2.36a.4h3.6s.28a.3h7.2s2.28s2h9.s2.30sh10s2.30h11s.31h12.31h12.31h12.32h11.32h11.32ah2fh4fhah.31a2hf2h3f3a.30a3shf2hf4a2.29a4f9af3.26a3f10af5.24a2f11a2f4.24a2f12as2fa.24faf3a4.af4s4.24f6.4f6sa.24f7.5f5.26f8.4f5a.24fa4f4a.3f5.13",".442a.5h2.7s.27a.4h4.h.3s2.27s2.h.h7.s2.29s2h9s3.29s2h9s2.31h11s.31h12.31h6fh5.31h12.31h12.32h3fh6a2.30h4fh5fa3.29h2s2f2h2fhf2a3.28h2f11a2.3s4.21h2f11a2f3s4.21hf12af4as3.22f4af2a2f5a2.2sa.22f6.4af5.26f7.4af5.26f8.4f5a.25a4f5.3f4a.13",".489h3.7sa.27s.3h5s.3s2.28s.h.h7.s3.28s2h.h8s2.29s2h10s2.29s2h10s2.30sh12.30h7fh5.31h11a.31h11fa2.29h4fh6a4.28h4fh3fhfa4.28h2s2f2h2f4a3.28hf12a2.2s3.23hf12af3s4.22af8af8s3.22f6a3.f6.as2.22f7.4af5.26f8.4f5a.25a4f4a.3f4a.13",".362h2.36a.4h3.6a.28a.3h7.2sa.28s2h9.s2.30sh10s2.30h11s.31h12.31h12.31h12.32h11.32h11.32ah2fh4fhah.31a2hf2h3f3a.30a3shf2hf4a2.29a4f9a2.28a3f10a2.28a2f11a2s.27a2f12s3.26faf3a3f7sa.26f6.3a2f5.26f7.5f5.26f8.4f5a.24a5f4a.3f5.13",".278h3.40h4.36h9.h.29s2.h9s2.29s3h10s.30s2h10s.30h13.31h12.31h12.31h12.32h3fh6.32h3f2h3fh2.32a2sf2h3fhah.30a4f3hf3ah.30a4f7a2.29a5f8a2.28a4f9a2.28a3f11a.28a3f11a.29a2f3af3af4.28f6af8.28f6.2af7.26f7.5f5.26f8.4f6.24a5f4.4f5.13",".324h.41h3.33a2.3h.h4.4a.28s2.2h8.sa.28s3h10s.30s2h10s.31sh11.31h12.31h6fh5.31h12.31h12.30a2h3fh6.30a3fshfh3fh2.29a4haf3h2fhaf.27a6f4hf3ah.26fa5f10a.25f2a5f10a.25f2a3f12a.24f3a3f13.24sfs2af5.4af4.24s3f7.4af3a.25af8.4f5.25af8.4f6.24a5f4.4f4a.13",".403a.7h2.33as.3h.h4.4a.28s2.2h.h5s.a2.29s2h9.sa.29s2h10s.31h11s.30h12.31h7fh4.31h13.30ah12.28a3fh2fh7.28a4fshfh7.17s2a.7a5h2sfh3fh3.17s5.5a4h2f4h2fhfh.17s5f.f3a4hf10h.17as3af5a4f12.19as2.a2f2a4f7af4.27a2f5a5f4.27f7.4af3a.26f8.4af4.25f9.4f5a.24afa3f5.3f4a.13"],"shake":[".322f3.38sf4s.37sf4s.36s2f5s.35s2f5s.35sasf4s2.34s3f4s2.29h2.3haf5.s.30h6af4s2.31h5af4s2.32h4a2f4s.32h4a2f5.32h4a2f5.32ahafaf6a.29a5faf6a2.27a8f7a.26a8f8a2.25a5f13.26a4f8af4.21s2a.2a4f6afa2f4.20s4.a3f5a.af8.19s2f10a.3f9.19sa2f8.4af3af4.21f9.5a2.2f5.9",".445a.13a.28s3.11s.29s3.9s2.30s2.9s2.30s3.5h3s2.31s2a5h5.31s3a4h6.29a2s2a2h9.27a4sa2h9.26a8h7fhs.24a8h10s.18s.4a7f2h4f2h4s.16s5.2a4fa2fahsh2f2h4s.16s5.2a9fsh2f2h5.16as3f4a7f3sf4h3.18s2a.af2a4f11h3.24a4f4a.hf7h.24f8.3f8.23f9.3f8.23f8a.3af3af4.21f10.4a.3f5.9",".403s2.12a.29s2.11a.29as2.10a.30s2.10s.30s3.8s2.31s2a5.3s2.31s2a6.s3.30a2s2a6s2.29a4s2a6s2.28a6sa3h2ah2.27a10h7.19s2.5a9h9.16s5.4a6f2ah9.16as4f4a3fa2f2h12.15s2af5a8h12.16s2.af3a7f2h7fh2.23fa4f5h2f2h3fh2.24faf5ahshf2h6.23f8a.s2f2h6.22f9.3hfh5f2.22f8a.3hf2h4f2.21f10.4hfh3f4.9",".458s.28a.11h4f.26as.7h9.26s3.4h11.26s3.3h4f3h4.26as2.2ah4f4h4.26as2a2h5f6s.26as2a3h3f7s.25a3sa4shf6s.25a9s2f5sa.24a11f6.25a7fa2f7.26a9f7a.19as3.3a4fa3f8a.19s5.2a7f10.19s4f4a4f7af5.19asa2f3a3f4a2f3af4.24af8.3f8.23f9.3f8.23f8a.3af3af4.21f9.5a2.2f5.9",".369a.2f.37s2af4s.34s3f4as.34s3f5s.33s3f6a.25h3.5s4f5s.26h3.3asasaf4as.27h4.2sa3f4a.29h4a5f4.31h3a4f5.31h3a4f5.30ah2a5f5.29a5fa2f5a.28a5f2af6a.27a9f6a.27a4fa3f8a.20s3.3a7f10.20s4.2a4f8af4.20s4f.a4f4a2f3af4.20s2af3a2f5.2f9.20a.af8a.3f8.23f8.4af3af4.21f9.5a2.2f5.9"],"spin":[".195faf.40f4a.37f6.37f5.37f6.32as.3f5h2.32s3.f5h4.31as2f4h6.29f2s2f4h6.28f9h6.28f9h6.28f9hfh4.27a2f8h6.30f7h6.30f7h6.30f8hfh2.28s3f8h3.28as2f11a.30f9af2a.22s4.3f10a2f.22s5af12a3.23s3af13a3.23a2.3afa5f5a3.35af6a.36f7.38af4a.38af3a.14",".447h3.40h5.37h8.35h8.34h10.33h7fh2s.a5.26h10a8.26h6f4a7f3a.21sh5f2a3f11.21s3h2f2a5f10.21s3fafa7f8.23a12faf3a.26a11f2a2.28a2fa5f5a.28s4a3f8.26as5f11a.26as4f8a3.28as3fa3fa2.33f4.39f4.39f4.22",".372f2a.39f5.38f4a.25h4.9f4.26h6.5a2f4.26h7.3a3f4.26h8.a4f4.24h8fhsa4f3s2.23h10sa5f2a3.23h10a5f3.25h10a5f3.25h4f2h4a5f3.26sh2f2h4f8.24s2hsf6hf9.24s2a2f16.23asaf8a6f4.23s2f6a8f4.25f3a2fa10f3.24af3sa12f3a2.21af3as3a8f6.22f4as3a6faf3a2.22f4.s2a3f4a.3a.24f4.6a2.14",".576h2.2s.5faf.30h4s2.3f5.28h8a4f2a.28h8a4f2.29h9a3f.28s2h10a2.27as4h9a2f2.28ah10a2f4.27h10af5.27h5fh4f6.27h2afhf2h2a5f3.26a2f6a4.2f2.27f4a8f3a.27f4a8f4.28f4a6f5a.27f4.a3.sa3fa.28f4.39f4.22",".365a.42a2.42sfa.38a2sf2a.36a3s2fa.35a4s2a.28a.6a6s2.28s2.4a4h6f.27s2.2a5h6f3.25s3.a4h9f2.25s3a3h11a2s.23s4a2h6fh4.s3.24s4h7fh3as4.24afah12s3.25a2h12f2.28ah12f2.28f2h2fh8fa.28f4hf5h3a.29f5.af3a.33f4.2afa2.33f4.4a.34f4.39f5.21",".412s.30a2.10s2.30as2a3.5s2.29fa2s2a5.2s3.27fa4s2a5.s3.26fa6s2a4.s3.26fa6s2h6s2.26fa7s2h7.25fa9sh8.24f2a5fa2sh9.21f3a6fa3h9.18f6a6fafah7fh2.17f8a6fah10.18f4a3f2.a5h10.17afafa.3af3a3f2h9.26af7sh2f2h4.27af4ah2sf3h3.29f4.3f4h3.29f4.3af3.32af4.3f4.32f4.3f5.31f5.2f5.14",".452a.42as.42s2.31f.a4.4s2.31fa7.2s3.h2.25f4a9s2.h3.22f7a9sh7.18f8a9sh7.17f9a4f2a3h8.17f2a2.2a5f4a3h8.17f2.6f6a2fs2h7.17f2.6fa2f3af2sh8.17sas3.2f2a2f2a4sfh2fh4.18s3a.f3a3f6shf2h4.20a.f4a3f6sf3h4.21f4a3f5af3hfh3.22f4.a.f4.af3.h3.21af5.3f4.af3.26af3.3f5.2f4.32f5.2f5.31f4a.2f5.14",".320a.41f2.40f4a.37f5a.37f6.4h3.29f6s.3h5.28f5a2sh8.27f5a2sh8.27f5a3h8.25f7a3h9.23f8a3h8s.17s3.2f9a3sh7s.16s4.f13shf2h4s.16s3f5a2f12h4s.16asa2f2a.3af12h3.28f13s.29af4af5a.31af3a4f3a.32f3a2.f4.33f4.2f4.33f4.2f5.32f4.2af4.31a2faf.3f5.32a.f.3f5.14"]};
+const zoneGrid = {};
+for(const name in ZMAP) zoneGrid[name] = ZMAP[name].map(s => s.replace(/([.hsaf])(\d+)/g, (m, c, n) => c.repeat(+n)));
+const frames = {}; let pending = 0, failed = false;
+for(const name in ANIM){
+  frames[name] = [];
+  for(let i=0;i<ANIM[name].n;i++){
+    const im = new Image(); pending++;
+    im.onload = () => { pending--; };
+    im.onerror = () => { pending--; failed = true; };
+    im.src = 's/' + name + i + '.png';
+    frames[name].push(im);
+  }
+}
+
+/* ---------- game state ---------- */
+const STORE = 'pet-the-dragon-v1';
+const ZONES = {h:'Helmet rubs', a:'Armour scratches', f:'Fluff pats', s:'Spike tickles'};
+const TITLES = [[0,'Wary stranger'],[2,'Curious'],[5,'Friendly'],[9,'Buddy'],[14,'Best friend'],[20,'Hoard-mate']];
+const CRAVE = 900;
+const state = {joy:36, bond:0, pets:0, sound:true, craving:'h', cravingFill:0, asleep:false};
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if(s){ state.bond = s.bond|0; state.pets = s.pets|0; state.sound = s.sound !== false; } }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(STORE, JSON.stringify({bond:state.bond, pets:state.pets, sound:state.sound})); }catch(e){}
+}
+
+function start(saved){
+  load();
+  if(saved && typeof saved === 'object'){
+    for(const k of ['joy','bond','pets','sound','cravingFill']) if(saved[k] !== undefined) state[k] = saved[k];
+    if(ZONES[saved.craving]) state.craving = saved.craving;
+  }
+  const ctx = canvas.getContext('2d');
+  if(!ctx){ return note('This browser cannot draw the dragon. Try a current version of Chrome, Firefox or Safari.'); }
+  const css = getComputedStyle(document.documentElement);
+  const C = {}; ['paper','ink','sun','pink','plum','teal'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+
+  /* ---------- stage geometry ---------- */
+  const G = {w:0, h:0, dpr:1, cx:0, ground:0, size:0, k:1};
+  function fit(){
+    G.w = stage.clientWidth; G.h = stage.clientHeight; G.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(G.w*G.dpr); canvas.height = Math.round(G.h*G.dpr);
+    const narrow = G.w < 641;
+    G.cx = G.w/2;
+    G.ground = G.h * (narrow ? 0.79 : 0.77);
+    G.size = Math.max(180, Math.min(G.h*(narrow ? 0.46 : 0.6), G.w/1.3, 640));   // drawn height of a pose
+    G.k = G.size/FH;
+  }
+  fit();
+  if(window.ResizeObserver) new ResizeObserver(fit).observe(stage); else addEventListener('resize', fit);
+  function hillY(x){ const u = (x - G.cx)/(0.9*G.size); return G.ground - 0.06*G.size + 0.035*G.size*u*u; }
+
+  /* ---------- sound ---------- */
+  let ac = null, purr = null;
+  function audioOn(){
+    if(!state.sound) return;
+    try{
+      if(!ac){
+        const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+        ac = new AC();
+        purr = ac.createGain(); purr.gain.value = 0;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 0.8;
+        [26, 39.5].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(); });
+        lp.connect(purr); purr.connect(ac.destination);
+      }
+      if(ac.state === 'suspended') ac.resume().catch(() => {});
+    }catch(e){ ac = null; }
+  }
+  function chirp(f0, f1, dur, vol, delay){
+    if(!state.sound || !ac) return;
+    try{
+      const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+    }catch(e){}
+  }
+
+  /* ---------- hud ---------- */
+  const el = {mood:$('mood'), want:$('want'), bond:$('bond'), joy:$('joyFill'), wantFill:$('wantFill'), bondFill:$('bondFill'), count:$('count'), toast:$('toast'), sound:$('sound')};
+  function titleIndex(){ let i = 0; TITLES.forEach((t,k) => { if(state.bond >= t[0]) i = k; }); return i; }
+  function moodName(){
+    if(state.asleep) return 'Dozing';
+    const j = state.joy; return j < 18 ? 'Shy' : j < 45 ? 'Content' : j < 72 ? 'Happy' : 'Blissful';
+  }
+  let hudKey = '';
+  function hud(){
+    const ti = titleIndex(), next = TITLES[ti+1], cur = TITLES[ti][0];
+    const key = [moodName(), Math.round(state.joy), Math.round(state.cravingFill/CRAVE*100), state.craving, state.bond, state.pets].join('|');
+    if(key === hudKey) return; hudKey = key;
+    el.mood.textContent = moodName();
+    el.want.textContent = ZONES[state.craving];
+    el.bond.textContent = TITLES[ti][1];
+    el.joy.style.width = Math.max(0, state.joy) + '%';
+    el.wantFill.style.width = Math.min(100, state.cravingFill/CRAVE*100) + '%';
+    el.bondFill.style.width = (next ? (state.bond - cur)/(next[0] - cur)*100 : 100) + '%';
+    const left = next ? next[0] - state.bond : 0;
+    el.count.textContent = state.pets + (state.pets === 1 ? ' pet so far' : ' pets so far') +
+      (next ? ' · ' + left + ' happy moment' + (left === 1 ? '' : 's') + ' to ' + next[1] : ' · as close as it gets');
+  }
+  function toast(msg){ el.toast.textContent = msg; el.toast.classList.remove('show'); void el.toast.offsetWidth; el.toast.classList.add('show'); }
+  function fx(kind, x, y, text){
+    if(fxLayer.childElementCount > 40) return;
+    const s = document.createElement('span');
+    s.className = 'fx ' + kind; if(text) s.textContent = text;
+    s.style.left = x + 'px'; s.style.top = y + 'px';
+    s.style.setProperty('--dx', (Math.random()*90 - 45) + 'px');
+    s.style.setProperty('--dy', (-70 - Math.random()*60) + 'px');
+    s.style.setProperty('--rot', (Math.random()*40 - 20) + 'deg');
+    s.addEventListener('animationend', () => s.remove());
+    fxLayer.appendChild(s);
+  }
+  function setSound(on){
+    state.sound = on; el.sound.setAttribute('aria-pressed', String(on)); el.sound.textContent = on ? 'Purring on' : 'Purring off';
+    if(!on && purr) purr.gain.value = 0;
+    save();
+  }
+  el.sound.addEventListener('click', () => { setSound(!state.sound); if(state.sound) audioOn(); });
+  setSound(state.sound);
+
+  /* ---------- the dragon's animation state ---------- */
+  let mode = 'idle', animT = 0, pop = 0, slide = 0;
+  let heat = 0, strokePx = 0, lastPet = 0, now = 0, zoom = null, shakeUntil = 0, zedAt = 0;
+  function pose(){
+    if(mode === 'sleep') return ['pet', 4];
+    const a = ANIM[mode]; return [mode, Math.floor(animT) % a.n];
+  }
+  function zoneAt(px, py){
+    if(py > hillY(px) + 2) return null;                 // the hill is in front
+    const lx = (px - (G.cx + slide))/G.k + FW/2, ly = (py - G.ground)/G.k + FH;
+    if(lx < 0 || ly < 0 || lx >= FW || ly >= FH) return null;
+    const p = pose(), c = zoneGrid[p[0]][p[1]][Math.floor(ly/CELL)*GW + Math.floor(lx/CELL)];
+    return c && c !== '.' ? c : null;
+  }
+
+  /* ---------- petting ---------- */
+  function wake(){
+    if(state.asleep){ state.asleep = false; state.joy = Math.max(state.joy, 22); toast('Awake!'); chirp(420, 620, 0.16, 0.08); pop = 1; }
+    lastPet = now;
+  }
+  function newCraving(){
+    const keys = Object.keys(ZONES).filter(k => k !== state.craving);
+    state.craving = keys[Math.floor(Math.random()*keys.length)]; state.cravingFill = 0;
+  }
+  function stroke(zone, dist, x, y){
+    wake();
+    if(zoom) return;
+    const fav = zone === state.craving;
+    state.joy = Math.min(100, state.joy + dist * (fav ? 0.06 : 0.034));
+    heat = Math.min(1, heat + dist*0.0045);
+    if(fav) state.cravingFill += dist * (zone === 's' ? 1.6 : 1);     // the spikes are a small target
+    strokePx += dist;
+    if(strokePx > 200){
+      strokePx = 0; state.pets++;
+      fx(fav || Math.random() < 0.6 ? 'heart' : 'spark', x, y);
+      if(state.pets % 10 === 0) save();
+    }
+    if(state.cravingFill >= CRAVE){
+      state.bond++; newCraving(); save();
+      shakeUntil = now + 1.6;
+      toast('That was the spot!'); chirp(700, 1100, 0.14, 0.09); chirp(900, 1500, 0.18, 0.09, 0.13);
+      for(let i=0;i<5;i++) fx('heart', x + Math.random()*60-30, y + Math.random()*40-20);
+    }
+    if(state.joy >= 100) zoomies();
+  }
+  function zoomies(){
+    if(zoom) return;
+    zoom = {t0: now, dur: 2.4}; state.bond++; state.joy = 62; shakeUntil = 0; save();
+    toast('Zoomies!');
+    chirp(600, 1300, 0.2, 0.1); chirp(800, 1700, 0.22, 0.1, 0.2); chirp(1000, 2000, 0.25, 0.09, 0.42);
+    const n = calm ? 6 : 16;
+    for(let i=0;i<n;i++) setTimeout(() => fx(i%2 ? 'spark' : 'heart', G.cx + (Math.random()-0.5)*G.size, G.ground - G.size*(0.2+Math.random()*0.6)), i*60);
+  }
+  function boop(zone, x, y){
+    wake();
+    if(zoom) return;
+    state.joy = Math.min(100, state.joy + 2.5); state.pets++; pop = 1;
+    if(zone === 'h'){ shakeUntil = now + 0.8; fx('spark', x, y - 10); chirp(900, 500, 0.12, 0.07); }
+    else { fx('heart', x, y); chirp(520, 700, 0.08, 0.06); }
+  }
+
+  let drag = null;
+  function local(e){ const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  canvas.addEventListener('pointerdown', e => {
+    audioOn();
+    try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+    const p = local(e), zone = zoneAt(p[0], p[1]);
+    drag = {x:p[0], y:p[1], moved:0, zone, id:e.pointerId};
+    if(zone){ wake(); canvas.style.cursor = 'grabbing'; }
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = local(e);
+    if(!drag){ canvas.style.cursor = zoneAt(p[0], p[1]) ? 'grab' : 'default'; return; }
+    if(e.pointerId !== drag.id) return;
+    const dist = Math.hypot(p[0] - drag.x, p[1] - drag.y);
+    drag.x = p[0]; drag.y = p[1]; drag.moved += dist;
+    const zone = zoneAt(p[0], p[1]);
+    if(zone){ drag.zone = drag.zone || zone; stroke(zone, Math.min(dist, 60), p[0], p[1]); }
+  });
+  function release(e){
+    if(drag && e.pointerId === drag.id){
+      if(drag.moved < 6 && drag.zone){ const p = local(e); boop(drag.zone, p[0], p[1]); }
+      drag = null; canvas.style.cursor = 'default';
+    }
+  }
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('keydown', e => {
+    if(e.key === ' ' || e.key === 'Enter'){
+      e.preventDefault(); audioOn();
+      stroke(state.craving, 230, G.cx, G.ground - G.size*0.5);
+    }
+  });
+
+  /* ---------- drawing ---------- */
+  const motes = [[-0.78,0.86,0.020],[-0.5,0.98,0.013],[0.52,0.93,0.013],[0.8,0.5,0.017],[0.9,0.36,0.012],[-0.92,0.52,0.012]];
+  const tufts = [-1.5,-1.02,-0.57,0.47,0.9,1.38];
+  function draw(t, squashY){
+    const k = G.k, lw = Math.max(2.5, 3.9*k);
+    ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+    ctx.clearRect(0, 0, G.w, G.h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+
+    // sun
+    ctx.fillStyle = C.sun;
+    ctx.beginPath(); ctx.arc(G.cx, G.ground - G.size*0.47, G.size*0.6, 0, Math.PI*2); ctx.fill();
+
+    // motes
+    ctx.fillStyle = C.teal; ctx.strokeStyle = C.ink; ctx.lineWidth = lw*0.7;
+    motes.forEach((m, i) => {
+      const y = G.ground - G.size*m[1] + Math.sin(t*1.1 + i*1.9)*G.size*0.012*(calm ? 0.3 : 1);
+      ctx.beginPath(); ctx.arc(G.cx + m[0]*G.size, y, m[2]*G.size, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    });
+
+    // dragon, squashed and stretched from the feet line
+    const p = pose(), im = frames[p[0]][p[1]];
+    if(im.complete && im.naturalWidth){
+      ctx.save();
+      ctx.translate(G.cx + slide, G.ground);
+      ctx.scale(1 - (squashY - 1)*0.7, squashY);
+      ctx.drawImage(im, -FW/2*k, -FH*k, FW*k, FH*k);
+      ctx.restore();
+    }
+
+    // hill in front, hiding the feet line
+    ctx.beginPath(); ctx.moveTo(-10, hillY(-10));
+    for(let x = 0; x <= G.w + 16; x += 16) ctx.lineTo(x, hillY(x));
+    ctx.lineTo(G.w + 10, G.h + 10); ctx.lineTo(-10, G.h + 10); ctx.closePath();
+    ctx.fillStyle = C.teal; ctx.fill();
+    ctx.strokeStyle = C.ink; ctx.lineWidth = lw; ctx.stroke();
+
+    // grass tufts along the crest
+    const s = k*1.9;
+    ctx.fillStyle = C.teal;
+    tufts.forEach((u, i) => {
+      const x = G.cx + u*G.size*0.62, y = hillY(x) + lw*0.5, f = i%2 ? -1 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x - 12*s*f, y); ctx.lineTo(x - 8*s*f, y - 15*s); ctx.lineTo(x - 3*s*f, y - 5*s);
+      ctx.lineTo(x + 1*s*f, y - 22*s); ctx.lineTo(x + 5*s*f, y - 5*s); ctx.lineTo(x + 11*s*f, y - 12*s); ctx.lineTo(x + 13*s*f, y);
+      ctx.fill(); ctx.stroke();
+      ctx.fillRect(x - 12*s - 1, y - lw*0.3, 25*s + 2, lw*1.2);   // tuck the tuft's base into the hill
+    });
+  }
+
+  /* ---------- loop ---------- */
+  let lastT = 0;
+  function frame(ms){
+    requestAnimationFrame(frame);
+    const t = ms/1000, dt = Math.min(0.05, t - lastT || 0.016); lastT = t; now = t;
+    if(!lastPet) lastPet = t;
+
+    heat = Math.max(0, heat - dt*1.4);
+    pop = Math.max(0, pop - dt*4.5);
+    state.joy = Math.max(0, state.joy - dt*(state.asleep ? 0.4 : 2.1));
+    if(!state.asleep && !zoom && t - lastPet > 26 && state.joy < 18){ state.asleep = true; }
+    if(zoom && t - zoom.t0 > zoom.dur) zoom = null;
+
+    // which animation plays
+    let next;
+    if(zoom) next = 'spin';
+    else if(t < shakeUntil) next = 'shake';
+    else if(state.asleep) next = 'sleep';
+    else if(mode === 'pet' ? heat > 0.06 : heat > 0.26) next = 'pet';
+    else next = (mode === 'play' ? state.joy > 58 : state.joy > 72) ? 'play' : 'idle';
+    if(next !== mode){ mode = next; animT = 0; pop = 1; }
+    if(mode !== 'sleep'){
+      const a = ANIM[mode];
+      animT += dt * a.fps * (mode === 'pet' ? 0.75 + 0.6*heat : 1) * (calm && mode === 'idle' ? 0.6 : 1);
+    }
+
+    // the roll carries it side to side
+    let want = 0;
+    if(zoom && !calm){
+      const p = (t - zoom.t0)/zoom.dur, room = Math.max(0, Math.min(0.26*G.size, (G.w - 1.25*G.size)/2));
+      want = Math.sin(p*Math.PI*2) * room;
+    }
+    slide += (want - slide) * Math.min(1, dt*8);
+
+    const breathe = mode === 'sleep' ? Math.sin(t*1.3)*0.012 : 0;
+    const squashY = 1 + breathe - Math.sin(pop*Math.PI)*0.075 - heat*0.012 + (pop > 0 && pop < 0.35 ? 0.02 : 0);
+
+    if(state.asleep && t > zedAt){
+      zedAt = t + 1.5;
+      fx('zed', G.cx + slide + 150*G.k, G.ground - 470*G.k, 'z');
+    }
+    if(purr && ac){ try{ purr.gain.setTargetAtTime(state.sound ? Math.min(1, heat*1.2)*0.22 : 0, ac.currentTime, 0.08); }catch(e){} }
+
+    hud();
+    draw(t, squashY);
+    if(failed && !pending){ failed = false; note('The dragon’s pictures did not load. Reload the page to try again.'); }
+  }
+  hud();
+  requestAnimationFrame(frame);
+
+  if(window.claude && window.claude.hot && window.claude.hot.snapshot){
+    window.claude.hot.snapshot(() => ({joy:state.joy, bond:state.bond, pets:state.pets, sound:state.sound, craving:state.craving, cravingFill:state.cravingFill}));
+  }
+  addEventListener('pagehide', save);
+}
+
+function note(msg){
+  const d = document.createElement('div'); d.className = 'note';
+  const p = document.createElement('p'); p.textContent = msg; d.appendChild(p);
+  stage.appendChild(d);
+}
+
+if(window.claude && window.claude.hot && window.claude.hot.ready){ window.claude.hot.ready(start); }
+else { start((window.claude && window.claude.hot && window.claude.hot.data) || {}); }
+})();
+</script>
+</body>
+</html>
